@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="70" viewBox="0 0 60 70" aria-hidden="true">
+  <g stroke="#1c1c1a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 陰影 -->
+    <path d="M22.5 31 V10.5 a5.5 5.5 0 0 1 11 0 V29 c1.2-3.2 9.6-3 10.2 1 c1.6-2.6 8.4-2 8.8 2.2 c2.4-1.4 7 .2 6.6 4.2 V47 c0 11-8.4 19-19.6 19 h-3.4 c-7.4 0-11.8-3.4-15.6-9.2 L9.4 46.4 c-2.4-3.8 2.4-8 6.2-5 L22.5 47 Z" transform="translate(2 2.4)" fill="#1c1c1a" stroke-opacity=".9"/>
+    <!-- 手 -->
+    <path d="M22.5 31 V10.5 a5.5 5.5 0 0 1 11 0 V29 c1.2-3.2 9.6-3 10.2 1 c1.6-2.6 8.4-2 8.8 2.2 c2.4-1.4 7 .2 6.6 4.2 V47 c0 11-8.4 19-19.6 19 h-3.4 c-7.4 0-11.8-3.4-15.6-9.2 L9.4 46.4 c-2.4-3.8 2.4-8 6.2-5 L22.5 47 Z" fill="#ffffff"/>
+    <!-- 指節線 -->
+    <path d="M43.7 30 V39" fill="none" stroke-width="2.2"/>
+    <path d="M52.5 32.2 V40" fill="none" stroke-width="2.2"/>
+  </g>
+</svg>
