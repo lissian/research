@@ -10,8 +10,8 @@ window.STUDY = {
   STUDY_PHASE: 'pilot',
 
   // 版本字串：任何刺激物或問卷變動都必須改版本號
-  STIMULUS_VERSION: 'S1.0-draft-20261121',
-  QUESTIONNAIRE_VERSION: 'Q1.2-draft-20261125', // 待確認項目確認後改為正式版號
+  STIMULUS_VERSION: 'S1.4-draft-20261211', // S1.1：AI 標章範例 C；S1.3：標章改橘色；S1.4：情境粗體詞、防水標章白字、小測驗第 3 題粗體；S1.2：露營背景、指南文字／標章／底線、小測驗第 3 題、列表說明頁對話框
+  QUESTIONNAIRE_VERSION: 'Q1.4-draft-20261211', // 待確認項目確認後改為正式版號；Q1.3：AC1 文字（12-06）、MC2 加入需求說明；Q1.4：MC2 改「（可查看前一頁）」＋可點擊購物情境
 
   // 2×2 組別定義（explanation：0=無、1=有；match：0=不匹配、1=匹配）
   GROUPS: {

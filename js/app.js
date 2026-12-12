@@ -284,13 +284,19 @@
     }
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {   // 使用者設定「減少動態效果」：直接顯示全文
-      paras.forEach(function (t) { var el = document.createElement('p'); el.textContent = t; body.appendChild(el); });
+      paras.forEach(function (t) { var el = document.createElement('p'); el.innerHTML = app.querySelector('.scn-ghost').children[paras.indexOf(t)].innerHTML; var c = el.querySelector('.scn-caret'); if (c) c.remove(); body.appendChild(el); });
       body.lastChild.appendChild(caret); return done();
     }
+    var masks = paras.map(V.boldMask), cur = null, curBold = null;
     function step() {
-      if (!p) { p = document.createElement('p'); body.appendChild(p); p.appendChild(document.createTextNode('')); p.appendChild(caret); }
-      var text = paras[pi], ch = text.charAt(ci);
-      p.firstChild.nodeValue += ch; ci++;
+      if (!p) { p = document.createElement('p'); body.appendChild(p); p.appendChild(caret); cur = null; }
+      var text = paras[pi], ch = text.charAt(ci), b = masks[pi][ci];
+      if (!cur || curBold !== b) {   // 粗體詞（2026-12-11）：遇到粗體／一般字切換時開新的節點
+        var holder = b ? document.createElement('b') : null, tn = document.createTextNode('');
+        if (holder) { holder.appendChild(tn); p.insertBefore(holder, caret); } else p.insertBefore(tn, caret);
+        cur = tn; curBold = b;
+      }
+      cur.nodeValue += ch; ci++;
       if (ch.trim()) tick();
       var wait = PAUSE_MS[ch] || TYPE_MS;
       if (ci >= text.length) { pi++; ci = 0; p = null; if (pi >= paras.length) { body.lastChild.appendChild(caret); return done(); } wait += 250; }
@@ -403,11 +409,36 @@
     });
   }
 
+  // 「購物情境」按鈕：點擊顯示／隱藏情境對話框；點旁邊或按 Esc 關閉（2026-12-11）
+  function bindScnBubble(btn, bub, evName, evData) {
+    if (!btn || !bub) return;
+    var opens = 0;
+    function setBub(open) {
+      bub.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {   // 對話框的小三角指向「購物情境」
+        var bb = bub.getBoundingClientRect(), sr = btn.getBoundingClientRect();
+        bub.style.setProperty('--ax', Math.max(18, Math.min(bb.width - 30, sr.left + sr.width / 2 - bb.left - 10)) + 'px');
+      }
+    }
+    btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var open = bub.hidden; setBub(open);
+      if (open) { opens += 1; logEvent(evName, Object.assign({ n: opens }, evData)); }
+    });
+    function outside(e) {
+      if (!document.body.contains(btn)) { document.removeEventListener('click', outside); document.removeEventListener('keydown', key); return; }
+      if (!bub.hidden && !bub.contains(e.target) && e.target !== btn) setBub(false);
+    }
+    function key(e) { if (e.key === 'Escape' && !bub.hidden) setBub(false); }
+    document.addEventListener('click', outside); document.addEventListener('keydown', key);
+  }
+
   // 2026-12-06：小測驗通過後、進入商品列表前的說明頁（分組已完成，四組文字相同）
   function renderListIntro() {
     app.innerHTML = V.listIntro();
     var t0 = Date.now();
     logEvent('listintro_view', {});
+    bindScnBubble(app.querySelector('[data-act="scn"]'), app.querySelector('#lbub'), 'listintro_scenario_open', {});
     on('next', function () {
       logEvent('listintro_leave', { ms: Date.now() - t0 });
       go('list');
@@ -553,6 +584,9 @@
     app.innerHTML = V.questionnaire(T, page, idx, pages.length, state.answers, STUDY.QUESTIONNAIRE_ALLOW_BACK, recHtml);
     if (recHtml) logEvent('q_rec_card_view', { page: page.id, group: state.group });
     bindInputs(state.answers);
+    Array.prototype.forEach.call(app.querySelectorAll('.lscn[data-qscn]'), function (b) {
+      bindScnBubble(b, app.querySelector('#qb_' + b.getAttribute('data-qscn')), 'q_scenario_open', { item: b.getAttribute('data-qscn') });
+    });
     function validate() { return validateItems(page.items, state.answers); }
     on('prev', function () { state.q_page = idx - 1; persist(); render(); window.scrollTo(0, 0); });
     on('next', function () {

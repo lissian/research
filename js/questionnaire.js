@@ -65,7 +65,7 @@
       ] },
       { id: 'pg_mc', construct: '操弄檢核', title: '第 5 部分', instruction: '', items: [
         { id: 'MC1', type: 'single', text: '該推薦標章上方是否附有推薦原因的說明？', required: true, options: [['1', '有說明'], ['2', '無說明'], ['3', '不確定']] },
-        lk('MC2', '被標示「AI推薦」的商品符合購物情境所述之需求。'),
+        lk('MC2', '被標示「AI推薦」的商品（可查看前一頁）符合購物情境所述之需求。', { scnLink: true }),   // 2026-12-11 研究者修改；「購物情境」可點擊查看情境對話框
         lk('MC3', '我注意到有其他未被標示「AI推薦」的商品，比被推薦的商品更能滿足購物情境所述的所有需求。')
       ] },
       { id: 'pg_cv', construct: '控制變數', title: '第 6 部分', instruction: '', items: [

@@ -80,10 +80,11 @@ fieldset.gcard legend { float: left; width: 100%; padding: 0; margin: 0; display
 .pc-img { display: block; width: 156px; height: 156px; object-fit: contain; }
 .pc-img-missing { width: 156px; height: 156px; display: flex; align-items: center; justify-content: center; background: #f1f1ee; color: #8a8a83; font-size: 13px; text-align: center; }
 .pc-badgewrap { position: absolute; top: 10px; left: 10px; z-index: 2; }
-.pc-explain { position: absolute; left: 0; bottom: calc(100% + 10px); width: 236px; box-sizing: border-box; padding: 7px 11px; background: #ffffff; border: 1px solid #93acd6; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
-.pc-explain p { margin: 0; font-size: 12.5px; line-height: 1.5; color: #1f3b6e; }
-.pc-explain i { position: absolute; left: 16px; bottom: -6px; width: 10px; height: 10px; background: #ffffff; border-right: 1px solid #93acd6; border-bottom: 1px solid #93acd6; transform: rotate(45deg); }
-.pc-badge { display: inline-flex; align-items: center; gap: 4px; background: #1d4ed8; color: #ffffff; font-size: 12.5px; font-weight: 700; padding: 3px 10px 3px 8px; border-radius: 999px; white-space: nowrap; }
+/* v16.3（2026-12-11）標章與解釋框改橘色系 #F5640E（與指南按鈕同色）；v16.1 研究者選定範例 C「淡藍底框」：解釋框淡藍底＋深藍 2px 框、字放大加粗；標章放大＋藍色柔光陰影 */
+.pc-explain { position: absolute; left: 0; bottom: calc(100% + 10px); width: max-content; max-width: 420px; box-sizing: border-box; padding: 10px 14px; background: #fff0e5; border: 2px solid #F5640E; border-radius: 16px; box-shadow: 0 6px 16px rgba(245,100,14,0.20); }
+.pc-explain p { margin: 0; font-size: 14.5px; font-weight: 500; line-height: 1.5; color: #6b2a04; }
+.pc-explain i { position: absolute; left: 16px; bottom: -7px; width: 12px; height: 12px; background: #fff0e5; border-right: 2px solid #F5640E; border-bottom: 2px solid #F5640E; transform: rotate(45deg); }
+.pc-badge { display: inline-flex; align-items: center; gap: 4px; background: #F5640E; color: #ffffff; font-size: 14.5px; font-weight: 700; padding: 5px 13px 5px 9px; border-radius: 999px; white-space: nowrap; box-shadow: 0 4px 12px rgba(245,100,14,0.40); }
 .pc-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .pc-body h3 { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.45; }
 .pc-specs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 4px 18px; font-size: 13.5px; line-height: 1.55; }
@@ -281,7 +282,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .pc-img, .pc-img-missing { width: 98px; height: 98px; }
   .pc-img-missing { font-size: 11px; }
   .pc-badgewrap { top: 6px; left: 6px; }
-  .pc-badge { font-size: 11.5px; padding: 2px 8px 2px 6px; }
+  .pc-badge { font-size: 14.5px; padding: 5px 13px 5px 9px; }
+  .pc-explain { width: 280px; max-width: calc(100vw - 48px); }
   .pc-body { gap: 6px; }
   .pc-body h3 { font-size: 15px; line-height: 1.45; }
   .pc-specs { grid-template-columns: 1fr; font-size: 12.5px; gap: 1px 0; line-height: 1.5; }
@@ -491,8 +493,8 @@ body[data-step="screening"] .qitem .req, body[data-step="questionnaire"] .qitem 
 .plist .pc-explain::before, .plist .pc-explain::after {
   content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; pointer-events: none;
   border: 2px solid var(--rip); opacity: 0; -webkit-animation: ai-ripple 2.4s ease-out infinite; animation: ai-ripple 2.4s ease-out infinite; }
-.plist .pc-badge { --rip: #1d4ed8; }
-.plist .pc-explain { --rip: #93acd6; }
+.plist .pc-badge { --rip: #F5640E; }
+.plist .pc-explain { --rip: #F5640E; }   /* 2026-12-11：標章改橘色（研究者指定），漣漪同色 */
 .plist .pc-badge::after, .plist .pc-explain::after { -webkit-animation-delay: 1.2s; animation-delay: 1.2s; }
 @-webkit-keyframes ai-ripple { 0% { opacity: .9; top: 0; left: 0; right: 0; bottom: 0; } 100% { opacity: 0; top: -9px; left: -9px; right: -9px; bottom: -9px; } }
 @keyframes ai-ripple { 0% { opacity: .9; top: 0; left: 0; right: 0; bottom: 0; } 100% { opacity: 0; top: -9px; left: -9px; right: -9px; bottom: -9px; } }
@@ -513,3 +515,61 @@ body[data-step="questionnaire"] .qitem + .qitem { margin-top: 18px; }
 .lintro-box { max-width: 620px; display: flex; flex-direction: column; align-items: center; gap: 28px; text-align: center; }
 .lintro-box p { margin: 0; text-wrap: pretty; font-size: 21px; line-height: 1.8; font-weight: 500; color: #1c1c1a; }
 @media (max-width: 640px) { .lintro .main { min-height: 72vh; padding-bottom: 24px; } .lintro-box p { font-size: 18px; text-align: left; } .lintro-box .cta { width: 100%; } }
+
+/* =========================================================
+ * v16.2（2026-12-11）研究者指定
+ * 1. 購物情境、選購指南頁：滿版露營照片背景（assets/bg/camp.jpg，帳篷品牌字樣已去除）
+ * 2–5. 選購指南：功率卡刪 PD 說明；防水卡加等級小標章（藍球底色、黑字）；
+ *      {…} 以該卡顏色畫底線（容量卡綠、防水卡藍）；「我已經準備好了！」改照片中的橘色
+ * 7. 列表說明頁：上方加購物情境對話框；「開始瀏覽」改問卷綠
+ * ========================================================= */
+.photo-bg { position: relative; background: #2f3a2c; }
+.photo-bg > .bgph { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(rgba(20,26,18,.30), rgba(20,26,18,.10) 45%, rgba(20,26,18,.20)), url(../assets/bg/camp.jpg) 62% center / cover no-repeat; }
+@media (max-width: 640px) { .photo-bg > .bgph { background-image: linear-gradient(rgba(20,26,18,.30), rgba(20,26,18,.10) 45%, rgba(20,26,18,.20)), url(../assets/bg/camp_m.jpg); background-position: 70% center; } }
+.photo-bg > main { position: relative; z-index: 1; }
+.scn.photo-bg .scn-text { box-shadow: 0 18px 48px rgba(0,0,0,.28); }
+/* 指南：標題白字、落球區改為半透明霧面玻璃 */
+.gpage .gintro h1 { color: #ffffff; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
+.gpage .gstage { background: rgba(255,255,255,.28); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1);
+  border: 1px solid rgba(255,255,255,.55); box-shadow: 0 18px 48px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.6); }
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .gpage .gstage { background: rgba(240,240,236,.82); } }
+.gpage .anno { position: relative; z-index: 1; }
+/* 指南「我已經準備好了！」：照片帳篷外帳的橘色 */
+.gpage .g-cta .cta { background: #F5640E; box-shadow: 0 10px 24px rgba(245,100,14,.35); }
+.gpage .g-cta .cta:not(:disabled):active { background-color: #c94e06; }
+/* 指南說明卡：等級小標章與底線 */
+.gpop .glv { display: inline-block; margin-left: 0; padding: 1px 10px; border-radius: 999px; background: #6DB8CA; color: #ffffff; font-size: 12.5px; font-weight: 700; line-height: 1.6; vertical-align: 1px; white-space: nowrap; }
+.gpop .row .k { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+@media (min-width: 641px) { .gpop[data-gp="2"] .row .k { width: 150px; } }
+.gpop .ghl { white-space: nowrap; }
+.gpop .ghl { text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 3px; text-underline-offset: 4px; -webkit-text-decoration: underline var(--c); -webkit-text-decoration-thickness: 3px; font-weight: 700; }
+/* 列表說明頁：購物情境對話框、綠色按鈕 */
+.lintro .lpara { position: relative; }
+.lintro .lbubble { position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 16px); width: min(560px, calc(100vw - 32px)); box-sizing: border-box; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; border: 2px solid #648C27; -webkit-animation: lbub-in .25s ease; animation: lbub-in .25s ease; }
+.lintro .lbubble[hidden] { display: none; }
+.lintro .lbubble:after { left: var(--ax, 50%); border-right: 2px solid #648C27; border-bottom: 2px solid #648C27; bottom: -11px; }
+@-webkit-keyframes lbub-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lbub-in { from { opacity: 0; } to { opacity: 1; } }
+.lscn { font: inherit; color: #648C27; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; -webkit-text-decoration: underline #648C27; }
+.lscn:hover, .lscn[aria-expanded="true"] { color: #4c6b1d; }
+.lscn:focus-visible { outline: 2px solid #648C27; outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 640px) { .lintro .lbubble { position: relative; left: auto; bottom: auto; -webkit-transform: none; transform: none; width: 100%; margin-bottom: 18px; } }   /* 手機：放在文字上方的版面中，避免小螢幕被裁切 */
+@media (prefers-reduced-motion: reduce) { .lintro .lbubble { -webkit-animation: none; animation: none; } }
+.lintro .lbubble b { font-size: 13.5px; letter-spacing: .08em; color: #648C27; }
+.lintro .lbubble span { font-size: 16px; line-height: 1.75; color: #33332f; }
+.lintro .lintro-box .cta { background: #648C27; }
+.lintro .lintro-box .cta:not(:disabled):active { background-color: #4c6b1d; }
+
+/* v16.4（2026-12-11）情境粗體詞、問卷題目內可點擊的「購物情境」、完成頁外框 */
+.scn-body b { font-weight: 700; color: #1c1c1a; }
+.qcard p b { font-weight: 700; color: #1c1c1a; }
+.qitem .qt .lscn { font-weight: inherit; }
+.qbubble { position: relative; flex-direction: column; align-items: flex-start; gap: 4px; margin: 6px 0 14px; border: 2px solid #648C27; box-shadow: 0 8px 22px rgba(28,28,26,.08); -webkit-animation: lbub-in .25s ease; animation: lbub-in .25s ease; }
+.qbubble[hidden] { display: none; }
+.qbubble b { font-size: 13.5px; letter-spacing: .08em; color: #648C27; }
+.qbubble span { font-size: 15px; line-height: 1.75; color: #33332f; }
+.qbubble:after { top: -11px; bottom: auto; left: var(--ax, 40px); border-right: 0; border-bottom: 0; border-left: 2px solid #648C27; border-top: 2px solid #648C27; border-radius: 6px 0 0 0; }
+@media (prefers-reduced-motion: reduce) { .qbubble { -webkit-animation: none; animation: none; } }
+.panel.done-letter { border: 2px solid #ffcbcb; }

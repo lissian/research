@@ -75,14 +75,22 @@
   }
   // 購物情境頁（2026-11-25 改版）：淺灰底、置中打字機文字卡；文字由 app.js 逐字打出
   // （原本右側的商品圖為列表第 5 位商品，可能造成促發效果，依研究者指示撤除）
+  // 標出購物情境中要粗體的字（S.SCENARIO_BOLD），回傳每個字是否粗體
+  function boldMask(t) {
+    var m = []; for (var i = 0; i < t.length; i++) m.push(false);
+    (S.SCENARIO_BOLD || []).forEach(function (w) { var k = t.indexOf(w); while (k >= 0) { for (var j = 0; j < w.length; j++) m[k + j] = true; k = t.indexOf(w, k + w.length); } });
+    return m;
+  }
   function scenario(T) {
     var paras = S.SCENARIO.replace(/。/g, '。\n').split('\n').filter(function (x) { return x.trim(); });   // 不用 lookbehind，舊版 iOS Safari 才能執行
-    return '<div class="page scn"><main class="scn-main">' +
+    // 隱形全文也要套粗體，版面寬度才會和打字結果一致
+    function boldHtml(t) { var m = boldMask(t), h = '', i = 0; while (i < t.length) { var j = i; while (j < t.length && m[j] === m[i]) j++; h += m[i] ? '<b>' + esc(t.slice(i, j)) + '</b>' : esc(t.slice(i, j)); i = j; } return h; }
+    return '<div class="page scn photo-bg"><div class="bgph" aria-hidden="true"></div><main class="scn-main">' +
       '<section class="scn-text">' +
         '<div class="scn-head"><span>' + esc(T.scenarioLabel) + '</span><span class="scn-br" aria-hidden="true">[ - ]</span></div>' +
         '<p class="sr-only">' + esc(S.SCENARIO) + '</p>' +
         '<div class="scn-body" aria-hidden="true" data-paras="' + esc(JSON.stringify(paras)) + '">' +
-          '<div class="scn-ghost">' + paras.map(function (t) { return '<p>' + esc(t) + '<span class="scn-caret"></span></p>'; }).join('') + '</div>' +
+          '<div class="scn-ghost">' + paras.map(function (t) { return '<p>' + boldHtml(t) + '<span class="scn-caret"></span></p>'; }).join('') + '</div>' +
           '<div class="scn-typed"></div></div>' +
         '<div class="scn-foot"><button type="button" class="scn-sound" data-act="sound"></button></div>' +
         '<div class="scn-cta"><button type="button" class="cta" data-act="next" tabindex="-1">' + esc(T.scenarioDone) + ICONS.arrow + '</button></div>' +
@@ -99,9 +107,14 @@
     drop:    { img: 'assets/guide/drop.svg',    color: '#6DB8CA', tint: '#eaf5f8' }
   };
   function listIntro() {
-    var L = S.LIST_INTRO;
+    var L = S.LIST_INTRO, T_LABEL = (window.UI_TEXT && UI_TEXT.scenarioLabel) || '購物情境';
+    // 2026-12-11：文字中的「購物情境」為綠色底線按鈕，點擊才顯示情境對話框（不改變版面位置）
+    var para = L.chunks && L.chunks.join('') === L.text ? L.chunks.map(function (c) { return '<span class="nw">' + esc(c) + '</span>'; }).join('<wbr>') : esc(L.text);
+    if (L.bubble) para = para.replace(esc(T_LABEL), '<button type="button" class="lscn" data-act="scn" aria-expanded="false" aria-controls="lbub">' + esc(T_LABEL) + '</button>');
     return '<div class="page lintro"><main class="main"><section class="lintro-box">' +
-      '<p>' + (L.chunks && L.chunks.join('') === L.text ? L.chunks.map(function (c) { return '<span class="nw">' + esc(c) + '</span>'; }).join('<wbr>') : esc(L.text)) + '</p>' +
+      '<div class="lpara">' +
+      (L.bubble ? '<div class="gbubble lbubble" id="lbub" role="dialog" aria-label="' + esc(T_LABEL) + '" hidden><b>' + esc(T_LABEL) + '</b><span>' + esc(L.bubble) + '</span></div>' : '') +
+      '<p>' + para + '</p></div>' +
       '<button type="button" class="cta" data-act="next">' + esc(L.next) + ICONS.arrow + '</button>' +
       '</section></main></div>';
   }
@@ -118,11 +131,14 @@
         '<button type="button" class="gpop-x" data-gclose aria-label="關閉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1c1c1a" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>' +
         '<h2 id="gpt' + i + '"><span class="gnum">' + (i + 1) + '</span><span class="gtl">' + esc(c.title) + '</span></h2>' +
         '<p>' + esc(c.desc) + '</p><div class="rows">' +
-        c.rows.map(function (r) { return '<div class="row"><span class="k">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') +
+        c.rows.map(function (r) {
+          return '<div class="row"><span class="k">' + esc(r[0]) + (r[2] ? '<span class="glv">' + esc(r[2]) + '</span>' : '') + '</span>' +
+            '<span class="v">' + esc(r[1]).replace(/\{([^}]+)\}/g, '<span class="ghl">$1</span>') + '</span></div>';
+        }).join('') +
         '</div></article>';
     }).join('');
     // 2026-11-25 研究者指定：不使用電商外框、移除標題下的小字說明，保留購物需求提示
-    return '<div class="page"><main class="main">' +
+    return '<div class="page gpage photo-bg"><div class="bgph" aria-hidden="true"></div><main class="main">' +
       anno(showAnno, '<strong>論文說明</strong><span>' + esc(G.annotation) + '</span>') +
       // 2026-11-26：標題不加白框、直接放在背景上；需求提示改成白底對話框
       '<section class="gintro"><h1>' + esc(G.title) + '</h1>' +
@@ -139,7 +155,7 @@
     var sets = Q.questions.map(function (q) {
       var B = GUIDE_BALL[q.icon];   // 2026-11-26：卡片樣式與指南彈出卡統一
       return '<fieldset class="gcard qcard" data-q="' + q.name + '" style="--c:' + B.color + ';--t:' + B.tint + '"><legend><span class="qball" aria-hidden="true"><img src="' + B.img + '" alt=""></span><span class="lgd-t">' + esc(q.label) + '</span></legend>' +
-        '<p>' + esc(q.text) + '</p><div class="opts">' +
+        '<p>' + esc(q.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</p><div class="opts">' +
         q.options.map(function (o) {
           var chk = saved && saved[q.name] === o[0] ? ' checked' : '';
           return '<label class="opt' + (o[0] === 'unsure' ? ' unsure' : '') + '"><input type="radio" name="' + q.name + '" value="' + o[0] + '"' + chk + '>' + esc(o[1]) + '</label>';
@@ -198,7 +214,13 @@
 
   function qItem(it, val) {
     var req = it.required ? '<span class="req" aria-hidden="true">*</span>' : '';
-    var h = '<div class="qitem" data-item="' + it.id + '"><div class="qt" id="t_' + it.id + '">' + esc(it.text) + req + '</div>';
+    var qt = esc(it.text), scnBub = '';
+    if (it.scnLink && S.LIST_INTRO && S.LIST_INTRO.bubble) {   // 「購物情境」可點擊查看情境對話框（2026-12-11）
+      var lab = (window.UI_TEXT && UI_TEXT.scenarioLabel) || '購物情境';
+      qt = qt.replace(esc(lab), '<button type="button" class="lscn" data-qscn="' + it.id + '" aria-expanded="false" aria-controls="qb_' + it.id + '">' + esc(lab) + '</button>');
+      scnBub = '<div class="gbubble qbubble" id="qb_' + it.id + '" role="dialog" aria-label="' + esc(lab) + '" hidden><b>' + esc(lab) + '</b><span>' + esc(S.LIST_INTRO.bubble) + '</span></div>';
+    }
+    var h = '<div class="qitem" data-item="' + it.id + '"><div class="qt" id="t_' + it.id + '">' + qt + req + '</div>' + scnBub;
     if (it.type === 'likert') {
       var n = it.scale.points, cells = '';
       for (var i = 1; i <= n; i++) {
@@ -254,7 +276,7 @@
   }
 
   function complete(T) {
-    return studyShell('<section class="panel letter"><h1>' + esc(T.completeTitle) + '</h1>' +
+    return studyShell('<section class="panel letter done-letter"><h1>' + esc(T.completeTitle) + '</h1>' +
       esc(T.completeBody).split('\n').map(function (t) { return '<p class="para">' + t + '</p>'; }).join('') +
       (T.completeSign ? '<p class="sign">' + esc(T.completeSign) + '</p>' : '') + '</section>');
   }
@@ -266,6 +288,6 @@
       '<button type="button" class="cta" data-m="ok">' + esc(okText) + '</button></div></div></div>';
   }
 
-  window.VIEWS = { esc: esc, tidy: tidy, consent: consent, screening: screening, screenedOut: screenedOut, declined: declined, scenario: scenario, guide: guide, quiz: quiz, listIntro: listIntro, list: list, recPreview: recPreview,
+  window.VIEWS = { esc: esc, boldMask: boldMask, tidy: tidy, consent: consent, screening: screening, screenedOut: screenedOut, declined: declined, scenario: scenario, guide: guide, quiz: quiz, listIntro: listIntro, list: list, recPreview: recPreview,
     questionnaire: questionnaire, submitting: submitting, complete: complete, modal: modal };
 })();
