@@ -439,15 +439,22 @@
     var t0 = Date.now();
     logEvent('listintro_view', {});
     bindScnBubble(app.querySelector('[data-act="scn"]'), app.querySelector('#lbub'), 'listintro_scenario_open', {});
+    // 分派在背景進行（說明頁四組相同）；按「開始瀏覽」時若尚未完成才等待
+    var nb = app.querySelector('[data-act="next"]'), label = nb ? nb.innerHTML : '';
+    if (!state.group) ensureAssigned().catch(function () {});
     on('next', function () {
       logEvent('listintro_leave', { ms: Date.now() - t0 });
-      go('list');
+      if (state.group) return go('list');
+      nb.disabled = true; nb.textContent = '載入中……';
+      ensureAssigned().then(function () { go('list'); }, function () {
+        nb.disabled = false; nb.innerHTML = label; toast('連線失敗，請再按一次。');
+      });
     });
   }
 
   function renderQuiz(annotate) {
     // 已通過但尚未完成分派（例如剛好重新整理或網路中斷）：直接續做分派，不重算作答次數
-    if (state.quiz_passed) { app.innerHTML = V.submitting(T, false).replace(T.qSubmitting, '載入中……'); return ensureAssigned().then(function () { go('listintro'); }, function () { toast('連線失敗，請重新整理頁面。'); }); }
+    if (state.quiz_passed) return go('listintro');   // 分派在說明頁背景續做
     app.innerHTML = V.quiz(annotate, state.quiz);
     logEvent('quiz_view', {});
     app.addEventListener('change', onQuizChange);
@@ -482,10 +489,9 @@
         saveProgress(patch);
         state.quiz_passed = true; persist();
         if (window.Sfx) Sfx.right();
-        confirmModal(T.quizPassTitle, V.esc(T.quizPassBody), T.quizPassOk, '').then(function () {
-          ensureAssigned().then(function () { go('listintro'); })
-            .catch(function () { nextBtn.disabled = false; app.addEventListener('change', onQuizChange); toast('連線失敗，請再按一次「送出」。'); });
-        });
+        // 2026-12-12：通過當下就開始分派（正式後端每次要 2–5 秒），受試者看對話框的時間剛好蓋過等待
+        ensureAssigned().catch(function () {});
+        confirmModal(T.quizPassTitle, V.esc(T.quizPassBody), T.quizPassOk, '').then(function () { go('listintro'); });
       } else {
         var body = V.esc(T.quizFailBody);
         if (STUDY.QUIZ_SHOW_WHICH_WRONG) body += '<br>' + V.esc(T.quizFailWhich) + wrong.map(function (q) { return V.esc(q.label); }).join('、');
@@ -498,14 +504,18 @@
   }
 
   // 分派組別（通過小測驗後）。已分派者不會重新分組。
+  var assignP = null;   // 同一時間只送一次分派請求
   function ensureAssigned() {
     if (state.group) return Promise.resolve();
+    if (assignP) return assignP;
     var cfg = testCfg();
-    return API.assign(state.token, { forceGroup: TEST ? (cfg.forceGroup || params.get('group') || '') : '' }).then(function (r) {
+    assignP = API.assign(state.token, { forceGroup: TEST ? (cfg.forceGroup || params.get('group') || '') : '' }).then(function (r) {
+      assignP = null;
       state.group = r.group; state.explanation = r.explanation; state.match = r.match; state.assigned_at = r.assigned_at;
       persist();
       logEvent('assigned', { group: r.group });
-    });
+    }, function (e) { assignP = null; throw e; });
+    return assignP;
   }
   function onQuizChange(e) {
     if (e.target.type !== 'radio' || !e.target.closest('[data-q]') || state.step !== 'quiz') return;
