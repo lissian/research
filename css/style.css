@@ -639,3 +639,16 @@ body[data-step="questionnaire"] .panel, body[data-step="submitting"] .panel, bod
   .cb-row label { font-size: 15px; }
   .cb-row textarea { font-size: 16px; }   /* iPhone 小於 16px 會自動放大畫面，手機維持 16px */
 }
+
+/* v17.6（2026-12-15）第一頁（同意書）與第二頁（篩選題）：聖誕禮物照片背景（研究者提供）；作答框維持白底＋陰影確保可讀
+ * 橫向螢幕用 gift_h.jpg；直向螢幕用以禮物為中心裁切的 gift_v.jpg */
+body[data-step="consent"] .page.study, body[data-step="screening"] .page.study { position: relative; background: #3a3a2e; }
+body[data-step="consent"] .page.study::before, body[data-step="screening"] .page.study::before {
+  content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(rgba(20,20,16,.18), rgba(20,20,16,.18)), url(../assets/bg/gift_h.jpg) 60% center / cover no-repeat; }
+@media (max-aspect-ratio: 1/1) {
+  body[data-step="consent"] .page.study::before, body[data-step="screening"] .page.study::before {
+    background-image: linear-gradient(rgba(20,20,16,.18), rgba(20,20,16,.18)), url(../assets/bg/gift_v.jpg); background-position: center; }
+}
+body[data-step="consent"] .page.study > main, body[data-step="screening"] .page.study > main { position: relative; z-index: 1; }
+body[data-step="consent"] .panel, body[data-step="screening"] .panel { background: #ffffff; box-shadow: 0 18px 48px rgba(0,0,0,.28); }
