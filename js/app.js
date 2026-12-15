@@ -38,6 +38,7 @@
   function saveOutbox() { SafeStore.set(STUDY.OUTBOX_KEY, JSON.stringify(outbox)); }
   function logEvent(type, data) {
     if (!state || !state.token) return;
+    if (STUDY.EVENTS_KEEP && STUDY.EVENTS_KEEP.indexOf(type) < 0) return;   // 只記重點事件（config.js 的 EVENTS_KEEP）
     outbox.push({ kind: 'event', token: state.token, ev: { event_id: uid(), type: type, client_at: now(), step: state.step, data: data || {} } });
     saveOutbox(); flush();
   }

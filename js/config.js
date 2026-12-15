@@ -10,6 +10,10 @@ window.STUDY = {
   STUDY_PHASE: 'pilot',
   // 前測留言板（完成頁）：只在 STUDY_PHASE 為 'pilot' 時顯示；正式收案改成 'formal' 後自動隱藏（2026-12-15）
   PILOT_COMMENT: true,
+  // Events 工作表只記這些重點事件（2026-12-15 研究者要求精簡；約每人 8–12 列）。
+  // 停留時間、指南瀏覽、版面切換等指標已彙整在 Participants，不受影響。想恢復全部記錄：把這行改成 EVENTS_KEEP: null
+  EVENTS_KEEP: ['consent', 'screening_submit', 'quiz_attempt', 'assigned', 'listintro_scenario_open', 'add_to_cart', 'cart_continue_shopping',
+    'order_confirm', 'q_scenario_open', 'questionnaire_submit_success', 'questionnaire_submit_fail', 'pilot_comment'],
 
   // 版本字串：任何刺激物或問卷變動都必須改版本號
   STIMULUS_VERSION: 'S2.0-draft-20261215', // S2.0：3×2 設計（新增永續解釋 G5、G6；一般解釋文字改為「推薦依據：…」）；S1.x 為 2×2 前測
