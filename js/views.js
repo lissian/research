@@ -111,7 +111,7 @@
     // 2026-12-11：文字中的「購物情境」為綠色底線按鈕，點擊才顯示情境對話框（不改變版面位置）
     var para = L.chunks && L.chunks.join('') === L.text ? L.chunks.map(function (c) { return '<span class="nw">' + esc(c) + '</span>'; }).join('<wbr>') : esc(L.text);
     if (L.bubble) para = para.replace(esc(T_LABEL), '<button type="button" class="lscn" data-act="scn" aria-expanded="false" aria-controls="lbub">' + esc(T_LABEL) + '</button>');
-    return '<div class="page lintro"><main class="main"><section class="lintro-box">' +
+    return '<div class="page lintro photo-bg"><div class="bgph" aria-hidden="true"></div><main class="main"><section class="lintro-box">' +   /* 2026-12-15：與指南頁相同的露營背景 */
       '<div class="lpara">' +
       (L.bubble ? '<div class="gbubble lbubble" id="lbub" role="dialog" aria-label="' + esc(T_LABEL) + '" hidden><b>' + esc(T_LABEL) + '</b><span>' + esc(L.bubble) + '</span></div>' : '') +
       '<p>' + para + '</p></div>' +
@@ -178,7 +178,9 @@
     var m = t.match(/^([\s\S]*?)(\S{2})$/);
     return m ? esc(m[1]) + '<span class="nw">' + esc(m[2]) + '</span>' : esc(t);
   }
-  function productCard(p, isRec, showExplain) {
+  // explainText：推薦解釋文字（空字串 = 無解釋組）。一般組與永續組只有這段文字不同
+  function productCard(p, isRec, explainText) {
+    var showExplain = !!explainText;
     var specs = [['電池容量', p.capacity], ['輸出埠', p.ports], ['產品尺寸', p.size], ['輸出功率', p.watt], ['重量', p.weight], ['防水等級', p.ip], ['安全認證', p.cert], ['保固', p.warranty]];
     var r = parseFloat(p.rating) || 0;
     var stars = [0, 1, 2, 3, 4].map(function (i) {
@@ -186,7 +188,7 @@
       return '<span class="star">' + ICONS.starGrey + '<span class="fill" style="width:' + Math.round(f * 100) + '%">' + ICONS.starGold + '</span></span>';
     }).join('');
     var badge = isRec ? '<div class="pc-badgewrap">' +
-      (showExplain ? '<div class="pc-explain"><p>' + esc(S.EXPLANATION_TEXT) + '</p><i></i></div>' : '') +
+      (showExplain ? '<div class="pc-explain"><p>' + esc(explainText) + '</p><i></i></div>' : '') +
       '<span class="pc-badge">' + ICONS.check + esc(S.BADGE_TEXT) + '</span></div>' : '';
     return '<div class="pc">' + (isRec && showExplain ? '<div class="pc-spacer"></div>' : '') +
       '<article class="pc-card"><div class="pc-imgbox">' + badge +
@@ -199,12 +201,12 @@
       '</div></article></div>';
   }
 
-  function list(products, explanation, showAnno, condLabel) {
+  function list(products, explainText, showAnno, condLabel) {
     var recPos = STUDY.REC_POSITION;
     var items = products.map(function (p) {
       var isRec = p.position === recPos;
       var tag = showAnno ? (isRec ? '<span class="pos-tag rec">位置 ' + p.position + '｜AI 推薦商品</span>' : '<span class="pos-tag">位置 ' + p.position + '</span>') : '';
-      return '<div class="pwrap' + (showAnno && isRec ? ' ring' : '') + '">' + tag + productCard(p, isRec, !!explanation) + '</div>';
+      return '<div class="pwrap' + (showAnno && isRec ? ' ring' : '') + '">' + tag + productCard(p, isRec, explainText || '') + '</div>';
     }).join('');
     return shopShell(S.SEARCH_LONG, '<main class="main list">' +
       '<div class="list-meta"><nav aria-label="導覽路徑">' + crumbHtml('行動電源') + '</nav><span>共 ' + products.length + ' 項商品</span></div>' +
@@ -212,6 +214,10 @@
       '<div class="plist">' + items + '</div></main>');
   }
 
+  function multiVal(it, a) {
+    var sel = {}; it.options.forEach(function (o) { sel[o[0]] = Number(a[it.id + '_' + o[0]]) === 1; });
+    return { order: String(a[it.id + '_order'] || it.options.map(function (o) { return o[0]; }).join('|')).split('|'), sel: sel, other: a[it.id + '_other_text'] || '' };
+  }
   function qItem(it, val) {
     var req = it.required ? '<span class="req" aria-hidden="true">*</span>' : '';
     var qt = esc(it.text), scnBub = '';
@@ -232,6 +238,14 @@
       h += '<div class="sg opts" role="radiogroup" aria-labelledby="t_' + it.id + '">' + it.options.map(function (o) {
         return '<label class="opt"><input type="radio" name="' + it.id + '" value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' checked' : '') + '>' + esc(o[1]) + '</label>';
       }).join('') + '</div>';
+    } else if (it.type === 'multi') {   // 複選（2026-12-15）：選項順序由 app.js 產生並存在 val.order，重新渲染不會改變
+      var sel = val.sel || {}, full = it.max && Object.keys(sel).filter(function (k) { return sel[k]; }).length >= it.max;
+      if (it.note) h += '<p class="qnote">' + esc(it.note) + '</p>';
+      h += '<div class="sg opts mopts" role="group" aria-labelledby="t_' + it.id + '">' + val.order.map(function (code) {
+        var o = it.options.filter(function (x) { return x[0] === code; })[0], on = !!sel[code], off = full && !on;
+        return '<label class="opt' + (off ? ' is-off' : '') + '"><input type="checkbox" data-multi="' + it.id + '" value="' + esc(code) + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + '>' + esc(o[1]) + '</label>';
+      }).join('') + '</div>';
+      if (it.otherOpt) h += '<input class="tin mother" type="text" maxlength="200" name="' + it.id + '_other_text" placeholder="請填寫原因" aria-label="其他原因"' + (sel[it.otherOpt] ? '' : ' hidden') + ' value="' + esc(val.other || '') + '">';
     } else if (it.type === 'number') {
       h += '<input class="tin" type="number" inputmode="numeric" name="' + it.id + '" aria-labelledby="t_' + it.id + '"' +
         (it.min != null ? ' min="' + it.min + '"' : '') + (it.max != null ? ' max="' + it.max + '"' : '') + ' value="' + esc(val == null ? '' : val) + '">';
@@ -243,9 +257,9 @@
 
   // 問卷第 4 部分：重現受試者在列表頁看到的「AI推薦」商品卡（與列表頁同一個元件、同組別規格與解釋框）
   // 只供參考，不可點擊；2026-11-26 研究者指定：「加入購物車」按鈕換成「『AI推薦』商品示意圖」標示（四組相同）
-  function recPreview(p, showExplain) {
+  function recPreview(p, explainText) {
     var btn = '<button type="button" class="pc-btn" data-act="pick" data-pid="' + p.id + '">加入購物車</button>';
-    var card = productCard(p, true, !!showExplain);
+    var card = productCard(p, true, explainText || '');
     if (card.indexOf(btn) < 0) throw new Error('recPreview: 找不到加入購物車按鈕');
     card = card.replace(btn, '<span class="pc-note">' + esc(S.REC_PREVIEW_NOTE) + '</span>');
     return '<div class="qrec" aria-label="AI推薦商品">' + card + '</div>';
@@ -259,7 +273,7 @@
       (recHtml || '') +
       (page.afterCard ? '<p class="q-note">' + esc(page.afterCard) + '</p>' : '') +
       // 2026-12-06：題目不用灰框、也不加分隔線（研究者指定），以留白區隔
-      page.items.map(function (it) { return qItem(it, answers[it.id]); }).join('') +
+      page.items.map(function (it) { return qItem(it, it.type === 'multi' ? multiVal(it, answers) : answers[it.id]); }).join('') +
       '<p class="err" id="qErr" hidden></p>' +
       '<div class="btns">' + (allowBack && idx > 0 ? '<button type="button" class="cta ghost" data-act="prev">' + esc(T.qPrev) + '</button>' : '') +
       '<button type="button" class="cta" data-act="' + (last ? 'submit' : 'next') + '">' + esc(last ? T.qSubmit : T.qNext) + '</button></div>' +
@@ -275,10 +289,15 @@
       '</section>');
   }
 
-  function complete(T) {
+  function complete(T, comment) {
+    // comment：前測留言板（null = 不顯示）；{ text, sent } 為已存的留言
+    var board = comment ? '<section class="cboard" aria-labelledby="cbTitle"><h2 id="cbTitle">還有什麼想說的嗎?</h2>' +
+      '<div class="cb-row"><label for="cbText">歡迎留言：</label><textarea id="cbText" rows="1" maxlength="1000">' + esc(comment.text || '') + '</textarea></div>' +
+      '<div class="cb-foot"><span class="cb-msg" id="cbMsg" aria-live="polite">' + (comment.sent ? '已收到您的留言，謝謝！' : '') + '</span>' +
+      '<button type="button" class="cb-send" id="cbSend">送出留言</button></div></section>' : '';
     return studyShell('<section class="panel letter done-letter"><h1>' + esc(T.completeTitle) + '</h1>' +
       esc(T.completeBody).split('\n').map(function (t) { return '<p class="para">' + t + '</p>'; }).join('') +
-      (T.completeSign ? '<p class="sign">' + esc(T.completeSign) + '</p>' : '') + '</section>');
+      (T.completeSign ? '<p class="sign">' + esc(T.completeSign) + '</p>' : '') + '</section>' + board);
   }
 
   function modal(title, body, okText, cancelText, cls) {

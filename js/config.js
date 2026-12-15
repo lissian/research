@@ -8,17 +8,23 @@ window.STUDY = {
 
   // 研究階段：'pilot'（前測）或 'formal'（正式）。研究者測試模式一律記為 'test'。
   STUDY_PHASE: 'pilot',
+  // 前測留言板（完成頁）：只在 STUDY_PHASE 為 'pilot' 時顯示；正式收案改成 'formal' 後自動隱藏（2026-12-15）
+  PILOT_COMMENT: true,
 
   // 版本字串：任何刺激物或問卷變動都必須改版本號
-  STIMULUS_VERSION: 'S1.4-draft-20261211', // S1.1：AI 標章範例 C；S1.3：標章改橘色；S1.4：情境粗體詞、防水標章白字、小測驗第 3 題粗體；S1.2：露營背景、指南文字／標章／底線、小測驗第 3 題、列表說明頁對話框
-  QUESTIONNAIRE_VERSION: 'Q1.4-draft-20261211', // 待確認項目確認後改為正式版號；Q1.3：AC1 文字（12-06）、MC2 加入需求說明；Q1.4：MC2 改「（可查看前一頁）」＋可點擊購物情境
+  STIMULUS_VERSION: 'S2.0-draft-20261215', // S2.0：3×2 設計（新增永續解釋 G5、G6；一般解釋文字改為「推薦依據：…」）；S1.x 為 2×2 前測
+  QUESTIONNAIRE_VERSION: 'Q2.0-draft-20261215', // 待確認項目確認後改為正式版號；Q2.0：新增 REASON 複選題、品牌題改為 CV_BC；Q1.x 見 CHANGELOG
 
-  // 2×2 組別定義（explanation：0=無、1=有；match：0=不匹配、1=匹配）
+  // 3×2 組別定義（2026-12-15 由 2×2 擴充；G1–G4 編號與對應不變，新增 G5、G6 永續解釋組）
+  // explanation：0=無解釋框、1=有解釋框（沿用舊欄位）；match：0=不匹配、1=匹配（沿用舊欄位）
+  // explanation_cond：none / general / sustainability；match_cond：match / mismatch（新欄位）
   GROUPS: {
-    G1: { explanation: 0, match: 1 },
-    G2: { explanation: 0, match: 0 },
-    G3: { explanation: 1, match: 1 },
-    G4: { explanation: 1, match: 0 }
+    G1: { explanation: 0, match: 1, explanation_cond: 'none', match_cond: 'match' },
+    G2: { explanation: 0, match: 0, explanation_cond: 'none', match_cond: 'mismatch' },
+    G3: { explanation: 1, match: 1, explanation_cond: 'general', match_cond: 'match' },
+    G4: { explanation: 1, match: 0, explanation_cond: 'general', match_cond: 'mismatch' },
+    G5: { explanation: 1, match: 1, explanation_cond: 'sustainability', match_cond: 'match' },
+    G6: { explanation: 1, match: 0, explanation_cond: 'sustainability', match_cond: 'mismatch' }
   },
 
   // AI 推薦商品固定位置（1 起算）

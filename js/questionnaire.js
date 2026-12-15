@@ -5,7 +5,7 @@
  *   TBC-1 李克特量表兩端標籤
  *   TBC-2 「每天花在網路上的時間」兩題的中間區間
  *   TBC-3 年齡區間
- *   TBC-4 品牌熟悉／購買兩題是否為七點量表
+ *   TBC-4 品牌題（CV_BC）是否為七點量表
  * 任何修改都要更新 config.js 的 QUESTIONNAIRE_VERSION。
  *
  * 支援的題型：
@@ -13,6 +13,8 @@
  *   single  — 單選：需要 options [[資料值, 顯示文字], ...]
  *   number  — 數字輸入：可設 min / max
  *   text    — 簡短文字輸入
+ *   multi   — 複選：options [[固定識別碼, 顯示文字], ...]、min／max（可選數量）、shuffle（隨機排列，fixedLast 內的選項固定在最後）、
+ *             otherOpt（勾選後需填寫原因的選項）。資料存成 <id>_<識別碼>＝0/1、<id>_other_text、<id>_order（實際顯示順序）
  * 其他欄位：id（資料欄位名稱）、required（必填）、reverse（反向題，只做標記，資料存原始分數）
  * ========================================================= */
 (function () {
@@ -37,7 +39,7 @@
   // 頁面標題刻意不寫構念名稱（避免受試者猜到研究假設），只標「第 N 部分」
   window.QUESTIONNAIRE = {
     placeholder: false,
-    pendingConfirm: ['TBC-1 量表兩端標籤', 'TBC-2 上網時間區間', 'TBC-3 年齡區間', 'TBC-4 品牌兩題量尺'],
+    pendingConfirm: ['TBC-1 量表兩端標籤', 'TBC-2 上網時間區間', 'TBC-3 年齡區間', 'TBC-4 品牌題量尺'],
     pages: [
       // 2026-11-30 研究者修改 PT1–PT3 題目文字
       { id: 'pg_pt', construct: '感知透明度', title: '第 1 部分', instruction: '', items: [
@@ -66,13 +68,16 @@
       { id: 'pg_mc', construct: '操弄檢核', title: '第 5 部分', instruction: '', items: [
         { id: 'MC1', type: 'single', text: '該推薦標章上方是否附有推薦原因的說明？', required: true, options: [['1', '有說明'], ['2', '無說明'], ['3', '不確定']] },
         lk('MC2', '被標示「AI推薦」的商品（可查看前一頁）符合購物情境所述之需求。', { scnLink: true }),   // 2026-12-11 研究者修改；「購物情境」可點擊查看情境對話框
+        // 2026-12-15 新增：商品選擇理由（六組皆顯示）。前五項每位受試者隨機排列、「其他」固定最後；至少 1 項、至多 3 項
+        { id: 'REASON', type: 'multi', construct: '商品選擇理由', text: '請問您剛剛選擇該項商品的主要考量因素為何？', note: '請依據您的實際考量，選擇至多三項。', required: true,
+          min: 1, max: 3, shuffle: true, fixedLast: ['other'], otherOpt: 'other',
+          options: [['spec', '商品規格（如容量、充電功率、防水能力）'], ['look', '商品外觀'], ['pop', '商品受歡迎程度與評價'], ['eco', '商品環保特性'], ['ai', 'AI 推薦'], ['other', '其他']] },
         lk('MC3', '我注意到有其他未被標示「AI推薦」的商品，比被推薦的商品更能滿足購物情境所述的所有需求。')
       ] },
       { id: 'pg_cv', construct: '控制變數', title: '第 6 部分', instruction: '', items: [
         lk('CV_PK', '與一般人相比，我對行動電源相當了解。'),
         lk('AC1', '為確認您有閱讀題目，這一題請選擇「2」。', { attention: '2' }),   // 注意力檢核（第 6 部分第 2 題）：2026-12-05 改為正確答案 = 2（避開量表兩端）
-        lk('CV_BF', '我對本頁面中至少部分品牌感到熟悉。'),        // TBC-4
-        lk('CV_BP', '我曾購買過本頁面中至少部分品牌。'),          // TBC-4
+        lk('CV_BC', '我在剛剛的商品選擇過程中，有將品牌納入考量。'),   // 2026-12-15 取代 CV_BF（題意改變，改用新變數名稱，舊資料的 CV_BF 欄位保留不覆寫）；TBC-4
         { id: 'CV_OWN', type: 'single', text: '您是否曾經自己購買過行動電源？', required: true, options: [['1', '是'], ['0', '否']] },   // 2026-12-05 新增
         { id: 'CV_TS', type: 'single', text: '我每天平均花在網路上搜尋商品資訊的時間。', required: true, options: TIME },
         { id: 'CV_TB', type: 'single', text: '我每天平均花在網路上實際購物的時間。', required: true, options: TIME }

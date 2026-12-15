@@ -7,7 +7,7 @@
  *
  * 方法一覽（全部回傳 Promise）：
  *   start({consent_at, study_phase})               → {participant_id, token}（尚未分組）
- *   assign(token, {forceGroup})                   → {group, explanation, match, assigned_at}（重複呼叫回傳原組別）
+ *   assign(token, {forceGroup})                   → {group, explanation, match, explanation_cond, match_cond, assigned_at}（重複呼叫回傳原組別）
  *   logEvent(token, event)                         → {ok:true}（event.event_id 用來防重複）
  *   saveProgress(token, patch)                     → {ok:true}
  *   submit(token, payload)                         → {ok:true, submitted_at}（payload.submit_id 防重複）
@@ -53,7 +53,7 @@
         var d = db();
         var pid = 'P' + rid(10);
         d.participants[pid] = {
-          participant_id: pid, study_phase: req.study_phase, group: '', explanation: '', match: '',
+          participant_id: pid, study_phase: req.study_phase, group: '', explanation: '', match: '', explanation_cond: '', match_cond: '',
           consent_at: req.consent_at, assigned_at: '', assign_seq: '',
           screen_age: '', screen_shop: '', quiz_attempts: '', quiz_pass_at: '', quiz_correct: '', guide_visits: '', guide_dwell_sec: '',
           list_layout: '', layout_at_order: '', list_layout_changed: '', viewport_w: '', viewport_h: '', touch: '',
@@ -74,16 +74,17 @@
         if (!p.group) {
           var group = req && req.forceGroup;
           if (!group) {
-            // 隨機區塊分派（區塊大小 4）：每 4 人中 G1–G4 各一，順序隨機
-            if (!d.block.length) d.block = shuffle(['G1', 'G2', 'G3', 'G4']);
-            group = d.block.shift();
+            // 隨機區塊分派（2026-12-15 區塊大小 6）：每 6 人中 G1–G6 各一，順序隨機
+            d.block6 = (d.block6 || []).filter(function (x) { return STUDY.GROUPS[x]; });
+            if (!d.block6.length) d.block6 = shuffle(Object.keys(STUDY.GROUPS));
+            group = d.block6.shift();
           }
           var g = STUDY.GROUPS[group];
           d.assignSeq += 1;
-          Object.assign(p, { group: group, explanation: g.explanation, match: g.match, assigned_at: new Date().toISOString(), assign_seq: d.assignSeq });
+          Object.assign(p, { group: group, explanation: g.explanation, match: g.match, explanation_cond: g.explanation_cond, match_cond: g.match_cond, assigned_at: new Date().toISOString(), assign_seq: d.assignSeq });
           save(d);
         }
-        return { group: p.group, explanation: p.explanation, match: p.match, assigned_at: p.assigned_at };
+        return { group: p.group, explanation: p.explanation, match: p.match, explanation_cond: p.explanation_cond, match_cond: p.match_cond, assigned_at: p.assigned_at };
       });
     },
 

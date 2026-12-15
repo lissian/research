@@ -133,10 +133,10 @@
   /* 選項選取的外觀：舊版 Android Chrome / iOS Safari 不支援 CSS :has，改由這裡加上 .is-checked */
   function syncChecked(root) {
     (root || app).querySelectorAll('label').forEach(function (l) {
-      var i = l.querySelector('input[type="radio"]'); if (i) l.classList.toggle('is-checked', i.checked);
+      var i = l.querySelector('input[type="radio"], input[type="checkbox"]'); if (i) l.classList.toggle('is-checked', i.checked);
     });
   }
-  app.addEventListener('change', function (e) { if (e.target.type === 'radio') syncChecked(); });
+  app.addEventListener('change', function (e) { if (e.target.type === 'radio' || e.target.type === 'checkbox') syncChecked(); });
 
   /* ---------------- 主繪製 ---------------- */
   function render() {
@@ -160,7 +160,7 @@
     else if (step === 'list') renderList(annotate);
     else if (step === 'questionnaire') renderQuestionnaire();
     else if (step === 'submitting') doSubmit();
-    else if (step === 'complete') { app.innerHTML = V.complete(T); if (window.Confetti) Confetti.burst(); }
+    else if (step === 'complete') { renderComplete(); if (window.Confetti) Confetti.burst(); }
     syncChecked();
     app.querySelectorAll('[data-inert]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });
     updatePanel();
@@ -208,8 +208,42 @@
   }
 
   /* 共用：輸入綁定與驗證（篩選題與問卷共用） */
+  /* ---------------- 複選題（2026-12-15）----------------
+   * 第一次顯示時產生選項順序並存起來（之後重新整理、返回、重新渲染都沿用）；
+   * 資料依固定識別碼存成 <id>_<code> = 0/1，順序存在 <id>_order。 */
+  function multiItems() {
+    var out = []; QUESTIONNAIRE.pages.forEach(function (pg) { pg.items.forEach(function (it) { if (it.type === 'multi') out.push(it); }); }); return out;
+  }
+  function multiInit(it, store) {
+    if (store[it.id + '_order']) return;
+    var fixed = it.fixedLast || [], move = it.options.map(function (o) { return o[0]; }).filter(function (c) { return fixed.indexOf(c) < 0; });
+    if (it.shuffle) for (var i = move.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = move[i]; move[i] = move[j]; move[j] = t; }
+    store[it.id + '_order'] = move.concat(fixed).join('|');
+    it.options.forEach(function (o) { if (store[it.id + '_' + o[0]] == null) store[it.id + '_' + o[0]] = 0; });
+    if (it.otherOpt && store[it.id + '_other_text'] == null) store[it.id + '_other_text'] = '';
+    persist();
+  }
+  function multiCount(it, store) { return it.options.filter(function (o) { return Number(store[it.id + '_' + o[0]]) === 1; }).length; }
+  function bindMulti(store) {
+    app.querySelectorAll('input[data-multi]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var it = multiItems().filter(function (x) { return x.id === cb.getAttribute('data-multi'); })[0];
+        if (cb.checked && it.max && multiCount(it, store) >= it.max) { cb.checked = false; return; }   // 已選滿：不能再勾
+        store[it.id + '_' + cb.value] = cb.checked ? 1 : 0; persist();
+        var box = cb.closest('.qitem'), n = multiCount(it, store);
+        box.querySelectorAll('input[data-multi]').forEach(function (x) {   // 選滿三項：其餘選項停用（已勾的仍可取消）
+          var off = !!it.max && n >= it.max && !x.checked; x.disabled = off; x.closest('label').classList.toggle('is-off', off);
+        });
+        var other = box.querySelector('.mother');
+        if (other && cb.value === it.otherOpt) { other.hidden = !cb.checked; if (cb.checked) other.focus(); }
+        box.classList.remove('missing');
+      });
+    });
+  }
+
   function bindInputs(store) {
-    app.querySelectorAll('.qitem input').forEach(function (inp) {
+    bindMulti(store);
+    app.querySelectorAll('.qitem input:not([data-multi])').forEach(function (inp) {
       inp.addEventListener(inp.type === 'radio' ? 'change' : 'input', function () {
         store[inp.name] = inp.value; persist();
         var box = inp.closest('.qitem'); if (box) box.classList.remove('missing');
@@ -220,7 +254,11 @@
     var bad = [];
     items.forEach(function (it) {
       var v = store[it.id], ok = true;
-      if (v == null || String(v).trim() === '') ok = !it.required;
+      if (it.type === 'multi') {   // 至少 min 項、至多 max 項；勾「其他」須填寫原因
+        var n = multiCount(it, store);
+        ok = (!it.required || n >= (it.min || 1)) && (!it.max || n <= it.max) &&
+          (!it.otherOpt || Number(store[it.id + '_' + it.otherOpt]) !== 1 || String(store[it.id + '_other_text'] || '').trim() !== '');
+      } else if (v == null || String(v).trim() === '') ok = !it.required;
       else if (it.type === 'number') {
         var n = Number(v);
         ok = /^-?\d+$/.test(String(v).trim()) && (it.min == null || n >= it.min) && (it.max == null || n <= it.max);
@@ -504,6 +542,28 @@
   }
 
   // 分派組別（通過小測驗後）。已分派者不會重新分組。
+  // 組別條件（2026-12-15，3×2）：一律由組別編號對照 STUDY.GROUPS，舊受試者（尚無新欄位）也能正確顯示
+  function groupCond() { return STUDY.GROUPS[state.group] || { explanation_cond: state.explanation ? 'general' : 'none', match_cond: state.match ? 'match' : 'mismatch' }; }
+  function explainText() { var c = groupCond().explanation_cond; return c === 'none' ? '' : (STIMULI.EXPLANATIONS[c] || ''); }
+  // 完成頁＋前測留言板（2026-12-15）：留言存在 Participants 的 pilot_comment 欄位（經由既有的進度佇列送出）
+  function renderComplete() {
+    var show = STUDY.PILOT_COMMENT && (state.study_phase === 'pilot' || state.study_phase === 'test');
+    app.innerHTML = V.complete(T, show ? { text: state.pilot_comment || '', sent: !!state.pilot_comment_sent } : null);
+    if (!show) return;
+    var ta = app.querySelector('#cbText'), btn = app.querySelector('#cbSend'), msg = app.querySelector('#cbMsg');
+    function grow() { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+    grow(); setTimeout(grow, 60); if (document.fonts && document.fonts.ready) document.fonts.ready.then(grow);   // 字型載入後再量一次高度
+    ta.addEventListener('input', function () { state.pilot_comment = ta.value; state.pilot_comment_sent = false; persist(); grow(); msg.textContent = ''; });
+    btn.addEventListener('click', function () {
+      var t = ta.value.trim();
+      if (!t) { msg.textContent = '請先輸入留言內容。'; ta.focus(); return; }
+      saveProgress({ pilot_comment: t, pilot_comment_at: now() });
+      logEvent('pilot_comment', { length: t.length });
+      state.pilot_comment = t; state.pilot_comment_sent = true; persist();
+      msg.textContent = '已收到您的留言，謝謝！';
+    });
+  }
+
   var assignP = null;   // 同一時間只送一次分派請求
   function ensureAssigned() {
     if (state.group) return Promise.resolve();
@@ -511,7 +571,9 @@
     var cfg = testCfg();
     assignP = API.assign(state.token, { forceGroup: TEST ? (cfg.forceGroup || params.get('group') || '') : '' }).then(function (r) {
       assignP = null;
+      var gd = STUDY.GROUPS[r.group] || {};
       state.group = r.group; state.explanation = r.explanation; state.match = r.match; state.assigned_at = r.assigned_at;
+      state.explanation_cond = r.explanation_cond || gd.explanation_cond || ''; state.match_cond = r.match_cond || gd.match_cond || '';
       persist();
       logEvent('assigned', { group: r.group });
     }, function (e) { assignP = null; throw e; });
@@ -526,8 +588,9 @@
   function renderList(annotate) {
     if (!state.group) { app.innerHTML = V.submitting(T, false).replace(T.qSubmitting, '載入中……'); return ensureAssigned().then(render); }
     var products = STIMULI.buildProducts(state.match === 1);
-    var label = (state.explanation ? '有推薦解釋' : '無推薦解釋') + ' × ' + (state.match ? '推薦匹配' : '推薦不匹配');
-    app.innerHTML = V.list(products, state.explanation, annotate, label);
+    var cond = groupCond();
+    var label = { none: '無推薦解釋', general: '一般推薦解釋', sustainability: '永續推薦解釋' }[cond.explanation_cond] + ' × ' + (state.match ? '推薦匹配' : '推薦不匹配');
+    app.innerHTML = V.list(products, explainText(), annotate, label);
     // 圖片尚未提供時顯示佔位框（四組相同）
     app.querySelectorAll('img.pc-img').forEach(function (img) {
       img.addEventListener('error', function () {
@@ -589,8 +652,9 @@
     var recHtml = '';
     if (page.showRecCard && state.group) {   // 依組別呈現：匹配／不匹配規格 × 有／無推薦解釋
       var rec = STIMULI.buildProducts(state.match === 1).filter(function (x) { return x.position === STUDY.REC_POSITION; })[0];
-      recHtml = V.recPreview(rec, state.explanation);
+      recHtml = V.recPreview(rec, explainText());
     }
+    page.items.forEach(function (it) { if (it.type === 'multi') multiInit(it, state.answers); });
     app.innerHTML = V.questionnaire(T, page, idx, pages.length, state.answers, STUDY.QUESTIONNAIRE_ALLOW_BACK, recHtml);
     if (recHtml) logEvent('q_rec_card_view', { page: page.id, group: state.group });
     bindInputs(state.answers);
@@ -623,7 +687,13 @@
     submitInFlight = true;
     // 只送正式題項的答案（依問卷設定的題目 id）
     var answers = {};
-    Q.pages.forEach(function (pg) { pg.items.forEach(function (it) { answers[it.id] = state.answers[it.id] == null ? '' : state.answers[it.id]; }); });
+    Q.pages.forEach(function (pg) { pg.items.forEach(function (it) {
+      if (it.type === 'multi') {   // 依固定識別碼送出：各選項 0/1、其他原因文字、實際顯示順序
+        it.options.forEach(function (o) { answers[it.id + '_' + o[0]] = Number(state.answers[it.id + '_' + o[0]]) === 1 ? 1 : 0; });
+        if (it.otherOpt) answers[it.id + '_other_text'] = Number(state.answers[it.id + '_' + it.otherOpt]) === 1 ? String(state.answers[it.id + '_other_text'] || '').trim() : '';
+        answers[it.id + '_order'] = state.answers[it.id + '_order'] || '';
+      } else answers[it.id] = state.answers[it.id] == null ? '' : state.answers[it.id];
+    }); });
     // 先把排隊中的事件與進度送完，再送出問卷
     drainOutbox(30000)
       .then(function () { return API.submit(state.token, { submit_id: state.submit_id, answers: answers, participant: { questionnaire_version: STUDY.QUESTIONNAIRE_VERSION } }); })
@@ -649,7 +719,7 @@
     panel.className = 'tp'; panel.open = window.innerWidth > 640; // 手機上預設收合，避免遮住按鈕
     panel.innerHTML = '<summary>研究者測試模式</summary><div class="tp-b">' +
       '<div id="tpInfo"></div>' +
-      '<div class="r">下次分派組別 <select id="tpGroup"><option value="">隨機</option><option>G1</option><option>G2</option><option>G3</option><option>G4</option></select></div>' +
+      '<div class="r">下次分派組別 <select id="tpGroup"><option value="">隨機</option><option>G1</option><option>G2</option><option>G3</option><option>G4</option><option>G5</option><option>G6</option></select></div>' +
       '<label class="r"><input type="checkbox" id="tpAnno"> 顯示論文標註</label>' +
       '<label class="r"><input type="checkbox" id="tpFail"> 模擬問卷送出失敗</label>' +
       '<div class="r"><button id="tpReset">重置受試者（重新開始）</button></div>' +
@@ -693,7 +763,7 @@
     if (!panel) return;
     var s = state || {};
     panel.querySelector('#tpInfo').innerHTML = '後端：' + (API.name === 'mock' ? '模擬（本機）' : 'Google 試算表') + '<br>ID：' + (s.participant_id || '—') + '<br>組別：' + (s.group || '—') +
-      (s.group ? '（解釋=' + s.explanation + '，匹配=' + s.match + '）' : '') + '<br>步驟：' + (s.step || 'consent') +
+      (s.group ? '（' + (STUDY.GROUPS[s.group] ? STUDY.GROUPS[s.group].explanation_cond + '×' + STUDY.GROUPS[s.group].match_cond : '解釋=' + s.explanation + '，匹配=' + s.match) + '）' : '') + '<br>步驟：' + (s.step || 'consent') +
       '<br>待送佇列：' + outbox.length + (Q.placeholder ? '<br><span style="color:#fca5a5">問卷為佔位題目</span>' : '') + (Q.pendingConfirm && Q.pendingConfirm.length ? '<br><span style="color:#fca5a5">問卷待確認：' + Q.pendingConfirm.length + ' 項</span>' : '');
   }
 
