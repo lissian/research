@@ -652,3 +652,9 @@ body[data-step="consent"] .page.study::before, body[data-step="screening"] .page
 }
 body[data-step="consent"] .page.study > main, body[data-step="screening"] .page.study > main { position: relative; z-index: 1; }
 body[data-step="consent"] .panel, body[data-step="screening"] .panel { background: #ffffff; box-shadow: 0 18px 48px rgba(0,0,0,.28); }
+
+/* v17.8（2026-12-15）測試面板：組別可立即切換、跳頁選項加長 */
+.tp { width: 300px; }
+.tp .r select { max-width: 100%; min-width: 0; flex: 1; }
+.tp .r:has(select) { display: flex; align-items: center; gap: 6px; }
+.tp .tp-hint { font-size: 11px; color: #9ca3af; margin-top: -4px; }

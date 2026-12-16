@@ -714,17 +714,28 @@
 
   /* ---------------- 研究者測試面板（?test=1） ---------------- */
   var panel = null;
+  // 跳頁選項（2026-12-15 擴充）：[顯示名稱, 步驟, 問卷頁碼]
+  var JUMPS = [['1 同意書', 'consent'], ['2 基本條件確認（篩選題）', 'screening'], ['　篩選未通過頁', 'screened_out'], ['　不同意參與頁', 'declined'],
+    ['3 購物情境', 'scenario'], ['4 選購指南', 'guide'], ['5 小測驗', 'quiz'], ['6 列表說明頁', 'listintro'], ['7 商品列表', 'list']]
+    .concat(QUESTIONNAIRE.pages.map(function (pg, i) { return ['8 問卷' + pg.title + '（' + pg.construct.replace(/（(.+)）/, '：$1') + '）', 'questionnaire', i]; }))
+    .concat([['9 完成頁（含留言板）', 'complete']]);
+  function ensureTestParticipant() {
+    return (state && state.token) ? Promise.resolve() : API.start({ consent_at: now(), study_phase: 'test' }).then(function (r) { state = newState(r, now()); persist(); });
+  }
   function buildPanel() {
     if (!TEST) return;
     panel = document.createElement('details');
     panel.className = 'tp'; panel.open = window.innerWidth > 640; // 手機上預設收合，避免遮住按鈕
     panel.innerHTML = '<summary>研究者測試模式</summary><div class="tp-b">' +
       '<div id="tpInfo"></div>' +
-      '<div class="r">下次分派組別 <select id="tpGroup"><option value="">隨機</option><option>G1</option><option>G2</option><option>G3</option><option>G4</option><option>G5</option><option>G6</option></select></div>' +
+      // 2026-12-15：組別可立即切換（已分組時會換成一位新的測試受試者，資料才會和畫面一致）
+      '<div class="r">組別 <select id="tpGroup"><option value="">隨機</option>' + Object.keys(STUDY.GROUPS).map(function (k) {
+        var c = STUDY.GROUPS[k]; return '<option value="' + k + '">' + k + ' ' + ({ none: '無解釋', general: '一般解釋', sustainability: '永續解釋' })[c.explanation_cond] + '×' + (c.match ? '匹配' : '不匹配') + '</option>'; }).join('') + '</select></div>' +
+      '<div class="r tp-hint" id="tpGroupHint"></div>' +
       '<label class="r"><input type="checkbox" id="tpAnno"> 顯示論文標註</label>' +
       '<label class="r"><input type="checkbox" id="tpFail"> 模擬問卷送出失敗</label>' +
       '<div class="r"><button id="tpReset">重置受試者（重新開始）</button></div>' +
-      '<div class="r">跳至 <select id="tpJump"><option value="">—</option><option>screening</option><option>scenario</option><option>guide</option><option>quiz</option><option>listintro</option><option>list</option><option>questionnaire</option></select></div>' +
+      '<div class="r">跳至 <select id="tpJump"><option value="">—</option>' + JUMPS.map(function (j, i) { return '<option value="' + i + '" data-to="' + j[1] + '">' + j[0] + '</option>'; }).join('') + '</select></div>' +
       (API.name === 'mock'
         ? '<div class="r"><button id="tpCsv">下載模擬 CSV</button><button id="tpJson">下載完整 JSON</button></div>' +
           '<div class="r"><button id="tpWipe">清除模擬資料庫</button></div>'
@@ -733,8 +744,21 @@
       '</div>';
     document.body.appendChild(panel);
     var cfg = testCfg();
-    var g = panel.querySelector('#tpGroup'); g.value = cfg.forceGroup || params.get('group') || '';
-    g.onchange = function () { setTestCfg({ forceGroup: g.value }); };
+    var g = panel.querySelector('#tpGroup');
+    g.onchange = function () {
+      var to = g.value; setTestCfg({ forceGroup: to });
+      if (!state || !state.group || !to || to === state.group) { updatePanel(); return; }
+      // 已分組：換成一位新的測試受試者並指定組別，停在原本的頁面（避免試算表的組別和畫面不一致）
+      var keepStep = state.step, keepPage = state.q_page || 0;
+      g.disabled = true; toast('切換到 ' + to + '……');
+      API.start({ consent_at: now(), study_phase: 'test' }).then(function (r) {
+        state = newState(r, now()); persist(); outbox = outbox.filter(function (x) { return x.token === state.token; }); saveOutbox();
+        return ensureAssigned();
+      }).then(function () {
+        g.disabled = false; state.q_page = keepPage; toast('已切換到 ' + to + '（新的測試受試者 ' + state.participant_id + '）');
+        go(keepStep === 'consent' || keepStep === 'screening' ? 'list' : keepStep);
+      }, function () { g.disabled = false; toast('切換失敗，請再試一次。'); });
+    };
     var a = panel.querySelector('#tpAnno'); a.checked = !!cfg.annotate;
     a.onchange = function () { setTestCfg({ annotate: a.checked }); render(); };
     var f = panel.querySelector('#tpFail'); f.checked = !!cfg.failSubmit;
@@ -745,10 +769,14 @@
       state = null; outbox = []; render(); window.scrollTo(0, 0);
     };
     panel.querySelector('#tpJump').onchange = function (e) {
-      var to = e.target.value; e.target.value = ''; if (!to) return;
-      var needGroup = to === 'list' || to === 'listintro' || to === 'questionnaire';
-      var p = (state && state.token) ? Promise.resolve() : API.start({ consent_at: now(), study_phase: 'test' }).then(function (r) { state = newState(r, now()); persist(); });
-      p.then(function () { return needGroup ? ensureAssigned() : null; }).then(function () { go(to); });
+      var j = JUMPS[e.target.value]; e.target.value = ''; if (!j) return;
+      var to = j[1];
+      if (to === 'consent') { SafeStore.remove(STUDY.STORAGE_KEY); SafeStore.remove(STUDY.OUTBOX_KEY); state = null; outbox = []; render(); window.scrollTo(0, 0); return; }
+      var needGroup = { listintro: 1, list: 1, questionnaire: 1, complete: 1 }[to];
+      ensureTestParticipant().then(function () { return needGroup ? ensureAssigned() : null; }).then(function () {
+        if (to === 'questionnaire') state.q_page = j[2] || 0;
+        go(to);
+      });
     };
     function dl(name, text, type) {
       var b = new Blob([text], { type: type }), u = URL.createObjectURL(b), l = document.createElement('a');
@@ -763,6 +791,9 @@
   function updatePanel() {
     if (!panel) return;
     var s = state || {};
+    var g = panel.querySelector('#tpGroup'), hint = panel.querySelector('#tpGroupHint');
+    if (g && !g.disabled) g.value = s.group || testCfg().forceGroup || params.get('group') || '';
+    if (hint) hint.textContent = s.group ? '已分組：換組會建立新的測試受試者並停在目前頁面' : '尚未分組：通過小測驗時會分到這一組';
     panel.querySelector('#tpInfo').innerHTML = '後端：' + (API.name === 'mock' ? '模擬（本機）' : 'Google 試算表') + '<br>ID：' + (s.participant_id || '—') + '<br>組別：' + (s.group || '—') +
       (s.group ? '（' + (STUDY.GROUPS[s.group] ? STUDY.GROUPS[s.group].explanation_cond + '×' + STUDY.GROUPS[s.group].match_cond : '解釋=' + s.explanation + '，匹配=' + s.match) + '）' : '') + '<br>步驟：' + (s.step || 'consent') +
       '<br>待送佇列：' + outbox.length + (Q.placeholder ? '<br><span style="color:#fca5a5">問卷為佔位題目</span>' : '') + (Q.pendingConfirm && Q.pendingConfirm.length ? '<br><span style="color:#fca5a5">問卷待確認：' + Q.pendingConfirm.length + ' 項</span>' : '');
