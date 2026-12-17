@@ -71,7 +71,7 @@
         // 2026-12-15 新增：商品選擇理由（六組皆顯示）。前五項每位受試者隨機排列、「其他」固定最後；至少 1 項、至多 3 項
         { id: 'REASON', type: 'multi', construct: '商品選擇理由', text: '請問您剛剛選擇該項商品的主要考量因素為何？（至多三項）', required: true,   /* 2026-12-16 研究者縮短：作答說明併入題目 */
           min: 1, max: 3, shuffle: true, fixedLast: ['other'], otherOpt: 'other',
-          options: [['spec', '商品規格（如容量、充電功率、防水能力）'], ['look', '商品外觀'], ['pop', '商品受歡迎程度與評價'], ['eco', '商品環保特性'], ['ai', 'AI 推薦'], ['other', '其他']] },
+          options: [['spec', '商品規格（如電池容量、充電功率、防水能力）'], ['look', '商品外觀'], ['pop', '商品受歡迎程度與評價'], ['eco', '商品環保特性'], ['ai', 'AI 推薦'], ['other', '其他']] },
         lk('MC3', '我注意到有其他未被標示「AI推薦」的商品，比被推薦的商品更能滿足購物情境所述的所有需求。')
       ] },
       { id: 'pg_cv', construct: '控制變數', title: '第 6 部分', instruction: '', items: [
@@ -96,3 +96,10 @@
     { id: 'DEM_other', note: '其他控制變數文字題' }
   ];
 })();
+
+/* 既有購物偏好（2026-12-16 新增）：放在篩選題之後、購物情境之前；六組相同，與問卷第 5 部分的 REASON 分開記錄。
+ * 欄位：Pre_Specification … Pre_Other（0/1，依固定識別碼）、Pre_Other_Text、Pre_Order（實際顯示順序） */
+window.PRE_PREF = { id: 'Pre', type: 'multi', construct: '既有購物偏好', text: '平常購買行動電源時重視什麼？（最多選擇三項）', required: true,
+  min: 1, max: 3, shuffle: true, fixedLast: ['Other'], otherOpt: 'Other', otherTextKey: 'Pre_Other_Text', orderKey: 'Pre_Order', otherPlaceholder: '請填寫其他因素',
+  options: [['Specification', '商品規格（如電池容量、充電功率等）'], ['Appearance', '商品外觀'], ['Popularity', '受歡迎程度／評價'], ['Environmental', '環保特性'],
+            ['Brand', '品牌'], ['Price', '商品價格'], ['Other', '其他']] };

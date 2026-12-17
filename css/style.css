@@ -470,18 +470,18 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
  * 2026-12-05：篩選題與問卷頁主色改為綠色 #648C27（原為紅色 #c81e28）
  * 按鈕、選項選取框、進度條、必填星號、送出確認視窗按鈕都改綠；未作答的錯誤提示仍維持紅色。
  * ========================================================= */
-body[data-step="screening"] .cta:not(.ghost), body[data-step="questionnaire"] .cta:not(.ghost) { background: #648C27; }
-body[data-step="screening"] .cta:not(.ghost):not(:disabled):active, body[data-step="questionnaire"] .cta:not(.ghost):not(:disabled):active { background-color: #4c6b1d; }
-body[data-step="screening"] .opt input, body[data-step="questionnaire"] .opt input,
-body[data-step="screening"] .lk-scale input, body[data-step="questionnaire"] .lk-scale input { accent-color: #648C27; }
-body[data-step="screening"] .opt:hover, body[data-step="questionnaire"] .opt:hover,
-body[data-step="screening"] .lk-scale label:hover, body[data-step="questionnaire"] .lk-scale label:hover { border-color: #648C27; }
-body[data-step="screening"] .opt.is-checked, body[data-step="questionnaire"] .opt.is-checked,
-body[data-step="screening"] .lk-scale label.is-checked, body[data-step="questionnaire"] .lk-scale label.is-checked { border-color: #648C27; background: #f1f6ea; }
-body[data-step="screening"] .opt:has(input:checked), body[data-step="questionnaire"] .opt:has(input:checked),
-body[data-step="screening"] .lk-scale label:has(input:checked), body[data-step="questionnaire"] .lk-scale label:has(input:checked) { border-color: #648C27; background: #f1f6ea; }
-body[data-step="screening"] .progress-bar > div, body[data-step="questionnaire"] .progress-bar > div { background: #648C27; }
-body[data-step="screening"] .qitem .req, body[data-step="questionnaire"] .qitem .req { color: #648C27; }
+body[data-step="screening"] .cta:not(.ghost), body[data-step="questionnaire"] .cta:not(.ghost), body[data-step="pref"] .cta:not(.ghost) { background: #648C27; }
+body[data-step="screening"] .cta:not(.ghost):not(:disabled):active, body[data-step="questionnaire"] .cta:not(.ghost):not(:disabled):active, body[data-step="pref"] .cta:not(.ghost):not(:disabled):active { background-color: #4c6b1d; }
+body[data-step="screening"] .opt input, body[data-step="questionnaire"] .opt input, body[data-step="pref"] .opt input,
+body[data-step="screening"] .lk-scale input, body[data-step="questionnaire"] .lk-scale input, body[data-step="pref"] .lk-scale input { accent-color: #648C27; }
+body[data-step="screening"] .opt:hover, body[data-step="questionnaire"] .opt:hover, body[data-step="pref"] .opt:hover,
+body[data-step="screening"] .lk-scale label:hover, body[data-step="questionnaire"] .lk-scale label:hover, body[data-step="pref"] .lk-scale label:hover { border-color: #648C27; }
+body[data-step="screening"] .opt.is-checked, body[data-step="questionnaire"] .opt.is-checked, body[data-step="pref"] .opt.is-checked,
+body[data-step="screening"] .lk-scale label.is-checked, body[data-step="questionnaire"] .lk-scale label.is-checked, body[data-step="pref"] .lk-scale label.is-checked { border-color: #648C27; background: #f1f6ea; }
+body[data-step="screening"] .opt:has(input:checked), body[data-step="questionnaire"] .opt:has(input:checked), body[data-step="pref"] .opt:has(input:checked),
+body[data-step="screening"] .lk-scale label:has(input:checked), body[data-step="questionnaire"] .lk-scale label:has(input:checked), body[data-step="pref"] .lk-scale label:has(input:checked) { border-color: #648C27; background: #f1f6ea; }
+body[data-step="screening"] .progress-bar > div, body[data-step="questionnaire"] .progress-bar > div, body[data-step="pref"] .progress-bar > div { background: #648C27; }
+body[data-step="screening"] .qitem .req, body[data-step="questionnaire"] .qitem .req, body[data-step="pref"] .qitem .req { color: #648C27; }
 
 /* =========================================================
  * 2026-12-05：商品列表頁的「AI 推薦」標章與推薦解釋對話框加上動態漣漪
@@ -642,16 +642,16 @@ body[data-step="questionnaire"] .panel, body[data-step="submitting"] .panel, bod
 
 /* v17.6（2026-12-15）第一頁（同意書）與第二頁（篩選題）：聖誕禮物照片背景（研究者提供）；作答框維持白底＋陰影確保可讀
  * 橫向螢幕用 gift_h.jpg；直向螢幕用以禮物為中心裁切的 gift_v.jpg */
-body[data-step="consent"] .page.study, body[data-step="screening"] .page.study { position: relative; background: #3a3a2e; }
-body[data-step="consent"] .page.study::before, body[data-step="screening"] .page.study::before {
+body[data-step="consent"] .page.study, body[data-step="screening"] .page.study, body[data-step="pref"] .page.study { position: relative; background: #3a3a2e; }
+body[data-step="consent"] .page.study::before, body[data-step="screening"] .page.study::before, body[data-step="pref"] .page.study::before {
   content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none;
   background: linear-gradient(rgba(20,20,16,.18), rgba(20,20,16,.18)), url(../assets/bg/gift_h.jpg) 60% center / cover no-repeat; }
 @media (max-aspect-ratio: 1/1) {
-  body[data-step="consent"] .page.study::before, body[data-step="screening"] .page.study::before {
+  body[data-step="consent"] .page.study::before, body[data-step="screening"] .page.study::before, body[data-step="pref"] .page.study::before {
     background-image: linear-gradient(rgba(20,20,16,.18), rgba(20,20,16,.18)), url(../assets/bg/gift_v.jpg); background-position: center; }
 }
-body[data-step="consent"] .page.study > main, body[data-step="screening"] .page.study > main { position: relative; z-index: 1; }
-body[data-step="consent"] .panel, body[data-step="screening"] .panel { background: #ffffff; box-shadow: 0 18px 48px rgba(0,0,0,.28); }
+body[data-step="consent"] .page.study > main, body[data-step="screening"] .page.study > main, body[data-step="pref"] .page.study > main { position: relative; z-index: 1; }
+body[data-step="consent"] .panel, body[data-step="screening"] .panel, body[data-step="pref"] .panel { background: #ffffff; box-shadow: 0 18px 48px rgba(0,0,0,.28); }
 
 /* v17.8（2026-12-15）測試面板：組別可立即切換、跳頁選項加長 */
 .tp { width: 300px; }

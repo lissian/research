@@ -17,7 +17,7 @@ window.STUDY = {
 
   // 版本字串：任何刺激物或問卷變動都必須改版本號
   STIMULUS_VERSION: 'S2.0-draft-20261215', // S2.0：3×2 設計（新增永續解釋 G5、G6；一般解釋文字改為「推薦依據：…」）；S1.x 為 2×2 前測
-  QUESTIONNAIRE_VERSION: 'Q2.1-draft-20261216', // Q2.1：REASON 題目縮短為「…為何？（至多三項）」； 待確認項目確認後改為正式版號；Q2.0：新增 REASON 複選題、品牌題改為 CV_BC；Q1.x 見 CHANGELOG
+  QUESTIONNAIRE_VERSION: 'Q2.3-draft-20261216', // Q2.3：Pre／REASON 的「商品規格」選項加註「如電池容量…」； Q2.2：購物情境前新增既有購物偏好題（Pre_*）； Q2.1：REASON 題目縮短為「…為何？（至多三項）」； 待確認項目確認後改為正式版號；Q2.0：新增 REASON 複選題、品牌題改為 CV_BC；Q1.x 見 CHANGELOG
 
   // 3×2 組別定義（2026-12-15 由 2×2 擴充；G1–G4 編號與對應不變，新增 G5、G6 永續解釋組）
   // explanation：0=無解釋框、1=有解釋框（沿用舊欄位）；match：0=不匹配、1=匹配（沿用舊欄位）

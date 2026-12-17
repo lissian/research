@@ -70,6 +70,12 @@
       '<p class="err" id="qErr" hidden></p>' +
       '<div class="btns"><button type="button" class="cta" data-act="next">' + esc(T.scenarioNext) + '</button></div></section>');
   }
+  // 既有購物偏好題（2026-12-16）：沿用篩選題的版面與問卷複選題樣式
+  function pref(T, answers) {
+    var it = window.PRE_PREF;
+    return studyShell('<section class="panel"><h1>購物習慣</h1>' + qItem(it, multiVal(it, answers)) +
+      '<div class="btns"><button type="button" class="cta" data-act="next" disabled>' + esc(T.scenarioNext) + '</button></div></section>');
+  }
   function screenedOut(T) {
     return studyShell('<section class="panel"><h1>' + esc(T.screenedOutTitle) + '</h1><p>' + esc(T.screenedOutBody) + '</p></section>');
   }
@@ -216,7 +222,8 @@
 
   function multiVal(it, a) {
     var sel = {}; it.options.forEach(function (o) { sel[o[0]] = Number(a[it.id + '_' + o[0]]) === 1; });
-    return { order: String(a[it.id + '_order'] || it.options.map(function (o) { return o[0]; }).join('|')).split('|'), sel: sel, other: a[it.id + '_other_text'] || '' };
+    var ok = it.orderKey || it.id + '_order', tk = it.otherTextKey || it.id + '_other_text';
+    return { order: String(a[ok] || it.options.map(function (o) { return o[0]; }).join('|')).split('|'), sel: sel, other: a[tk] || '' };
   }
   function qItem(it, val) {
     var req = it.required ? '<span class="req" aria-hidden="true">*</span>' : '';
@@ -245,7 +252,7 @@
         var o = it.options.filter(function (x) { return x[0] === code; })[0], on = !!sel[code], off = full && !on;
         return '<label class="opt' + (off ? ' is-off' : '') + '"><input type="checkbox" data-multi="' + it.id + '" value="' + esc(code) + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + '>' + esc(o[1]) + '</label>';
       }).join('') + '</div>';
-      if (it.otherOpt) h += '<input class="tin mother" type="text" maxlength="200" name="' + it.id + '_other_text" placeholder="請填寫原因" aria-label="其他原因"' + (sel[it.otherOpt] ? '' : ' hidden') + ' value="' + esc(val.other || '') + '">';
+      if (it.otherOpt) h += '<input class="tin mother" type="text" maxlength="200" name="' + (it.otherTextKey || it.id + '_other_text') + '" placeholder="' + esc(it.otherPlaceholder || '請填寫原因') + '" aria-label="其他原因"' + (sel[it.otherOpt] ? '' : ' hidden') + ' value="' + esc(val.other || '') + '">';
     } else if (it.type === 'number') {
       h += '<input class="tin" type="number" inputmode="numeric" name="' + it.id + '" aria-labelledby="t_' + it.id + '"' +
         (it.min != null ? ' min="' + it.min + '"' : '') + (it.max != null ? ' max="' + it.max + '"' : '') + ' value="' + esc(val == null ? '' : val) + '">';
@@ -307,6 +314,6 @@
       '<button type="button" class="cta" data-m="ok">' + esc(okText) + '</button></div></div></div>';
   }
 
-  window.VIEWS = { esc: esc, boldMask: boldMask, tidy: tidy, consent: consent, screening: screening, screenedOut: screenedOut, declined: declined, scenario: scenario, guide: guide, quiz: quiz, listIntro: listIntro, list: list, recPreview: recPreview,
+  window.VIEWS = { esc: esc, boldMask: boldMask, pref: pref, tidy: tidy, consent: consent, screening: screening, screenedOut: screenedOut, declined: declined, scenario: scenario, guide: guide, quiz: quiz, listIntro: listIntro, list: list, recPreview: recPreview,
     questionnaire: questionnaire, submitting: submitting, complete: complete, modal: modal };
 })();

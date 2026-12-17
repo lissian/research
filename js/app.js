@@ -147,13 +147,14 @@
     var step = state ? state.step : 'consent';
     var annotate = TEST && !!testCfg().annotate;
     // 非實驗頁才啟用按鈕動態回饋（見 style.css 末段）
-    var STUDY_STEPS = { consent: 1, declined: 1, screening: 1, screened_out: 1, scenario: 1, questionnaire: 1, submitting: 1, complete: 1 };
+    var STUDY_STEPS = { consent: 1, declined: 1, screening: 1, pref: 1, screened_out: 1, scenario: 1, questionnaire: 1, submitting: 1, complete: 1 };
     document.body.classList.toggle('study-step', !!STUDY_STEPS[step]);
     document.body.setAttribute('data-step', step);   // 2026-12-05：讓篩選題、問卷頁可用綠色主色
     if (step === 'consent') renderConsent();
     else if (step === 'declined') app.innerHTML = V.declined(T);
     else if (step === 'screening') renderScreening();
     else if (step === 'screened_out') app.innerHTML = V.screenedOut(T);
+    else if (step === 'pref') renderPref();
     else if (step === 'scenario') renderScenario();
     else if (step === 'guide') renderGuide(annotate);
     else if (step === 'quiz') renderQuiz(annotate);
@@ -203,8 +204,31 @@
       var passed = window.SCREENING.every(function (it) { return state.screen[it.id] === it.pass; });
       var patch = { screen_age: state.screen.SCR_age, screen_shop: state.screen.SCR_shop };
       logEvent('screening_submit', Object.assign({ passed: passed }, patch));
-      if (passed) { saveProgress(patch); go('scenario'); }
+      if (passed) { saveProgress(patch); go('pref'); }   // 2026-12-16：先回答既有購物偏好題
       else { saveProgress(Object.assign(patch, { status: 'screened_out' })); go('screened_out'); }
+    });
+  }
+
+  // 既有購物偏好題（2026-12-16）：有效作答（1–3 項；勾「其他」需填寫）後「下一步」才可按
+  function renderPref() {
+    var it = window.PRE_PREF;
+    state.pref = state.pref || {};
+    multiInit(it, state.pref);
+    app.innerHTML = V.pref(T, state.pref);
+    bindInputs(state.pref);
+    var btn = app.querySelector('[data-act="next"]');
+    function valid() { return validateItems([it], state.pref, true); }
+    function upd() { btn.disabled = !valid(); }
+    app.addEventListener('change', upd); app.addEventListener('input', upd); upd();
+    btn.addEventListener('click', function () {
+      if (!valid()) return;
+      btn.disabled = true;
+      var patch = {};
+      it.options.forEach(function (o) { patch[it.id + '_' + o[0]] = Number(state.pref[it.id + '_' + o[0]]) === 1 ? 1 : 0; });
+      patch[it.otherTextKey] = patch[it.id + '_' + it.otherOpt] ? String(state.pref[it.otherTextKey] || '').trim() : '';
+      patch[it.orderKey] = state.pref[it.orderKey];
+      saveProgress(patch);
+      go('scenario');
     });
   }
 
@@ -213,15 +237,19 @@
    * 第一次顯示時產生選項順序並存起來（之後重新整理、返回、重新渲染都沿用）；
    * 資料依固定識別碼存成 <id>_<code> = 0/1，順序存在 <id>_order。 */
   function multiItems() {
-    var out = []; QUESTIONNAIRE.pages.forEach(function (pg) { pg.items.forEach(function (it) { if (it.type === 'multi') out.push(it); }); }); return out;
+    var out = window.PRE_PREF ? [window.PRE_PREF] : [];   // 2026-12-16：購物情境前的「既有購物偏好」題
+    QUESTIONNAIRE.pages.forEach(function (pg) { pg.items.forEach(function (it) { if (it.type === 'multi') out.push(it); }); }); return out;
   }
+  // 欄位名稱：預設 <id>_order／<id>_other_text；題目可用 orderKey／otherTextKey 指定（例如 Pre_Other_Text）
+  function oKey(it) { return it.orderKey || it.id + '_order'; }
+  function tKey(it) { return it.otherTextKey || it.id + '_other_text'; }
   function multiInit(it, store) {
-    if (store[it.id + '_order']) return;
+    if (store[oKey(it)]) return;
     var fixed = it.fixedLast || [], move = it.options.map(function (o) { return o[0]; }).filter(function (c) { return fixed.indexOf(c) < 0; });
     if (it.shuffle) for (var i = move.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = move[i]; move[i] = move[j]; move[j] = t; }
-    store[it.id + '_order'] = move.concat(fixed).join('|');
+    store[oKey(it)] = move.concat(fixed).join('|');
     it.options.forEach(function (o) { if (store[it.id + '_' + o[0]] == null) store[it.id + '_' + o[0]] = 0; });
-    if (it.otherOpt && store[it.id + '_other_text'] == null) store[it.id + '_other_text'] = '';
+    if (it.otherOpt && store[tKey(it)] == null) store[tKey(it)] = '';
     persist();
   }
   function multiCount(it, store) { return it.options.filter(function (o) { return Number(store[it.id + '_' + o[0]]) === 1; }).length; }
@@ -251,23 +279,24 @@
       });
     });
   }
-  function validateItems(items, store) {
+  function validateItems(items, store, silent) {   // silent：只檢查、不標紅不捲動（購物偏好題即時判斷按鈕用）
     var bad = [];
     items.forEach(function (it) {
       var v = store[it.id], ok = true;
       if (it.type === 'multi') {   // 至少 min 項、至多 max 項；勾「其他」須填寫原因
         var n = multiCount(it, store);
         ok = (!it.required || n >= (it.min || 1)) && (!it.max || n <= it.max) &&
-          (!it.otherOpt || Number(store[it.id + '_' + it.otherOpt]) !== 1 || String(store[it.id + '_other_text'] || '').trim() !== '');
+          (!it.otherOpt || Number(store[it.id + '_' + it.otherOpt]) !== 1 || String(store[tKey(it)] || '').trim() !== '');
       } else if (v == null || String(v).trim() === '') ok = !it.required;
       else if (it.type === 'number') {
         var n = Number(v);
         ok = /^-?\d+$/.test(String(v).trim()) && (it.min == null || n >= it.min) && (it.max == null || n <= it.max);
       }
       var box = app.querySelector('[data-item="' + it.id + '"]');
-      box.classList.toggle('missing', !ok);
+      if (!silent) box.classList.toggle('missing', !ok);
       if (!ok) bad.push(box);
     });
+    if (silent) return !bad.length;
     var err = document.getElementById('qErr');
     if (bad.length) { err.textContent = T.qIncomplete; err.hidden = false; bad[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     return !bad.length;
@@ -716,6 +745,7 @@
   var panel = null;
   // 跳頁選項（2026-12-15 擴充）：[顯示名稱, 步驟, 問卷頁碼]
   var JUMPS = [['1 同意書', 'consent'], ['2 基本條件確認（篩選題）', 'screening'], ['　篩選未通過頁', 'screened_out'], ['　不同意參與頁', 'declined'],
+    ['2b 購物習慣（既有購物偏好）', 'pref'],
     ['3 購物情境', 'scenario'], ['4 選購指南', 'guide'], ['5 小測驗', 'quiz'], ['6 列表說明頁', 'listintro'], ['7 商品列表', 'list']]
     .concat(QUESTIONNAIRE.pages.map(function (pg, i) { return ['8 問卷' + pg.title + '（' + pg.construct.replace(/（(.+)）/, '：$1') + '）', 'questionnaire', i]; }))
     .concat([['9 完成頁（含留言板）', 'complete']]);
